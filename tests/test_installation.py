@@ -75,7 +75,7 @@ class InstallationTests(unittest.TestCase):
             shutil.copytree(ROOT / directory, checkout / directory, ignore=shutil.ignore_patterns("__pycache__"))
         shutil.copyfile(ROOT / "manifest.json", checkout / "manifest.json")
         release = json.loads((checkout / "manifest.json").read_text())
-        release["version"] = "1.1.2"
+        release["version"] = "1.2.1"
         (checkout / "manifest.json").write_text(json.dumps(release), encoding="utf-8")
         entry = checkout / "skills" / self.name / "SKILL.md"
         entry.write_text(entry.read_text(encoding="utf-8") + "\nRecord the exact build ID.\n", encoding="utf-8")
@@ -592,7 +592,7 @@ class InstallationTests(unittest.TestCase):
         self.assertIn("update available", self.cli("list-skills", root=source))
         self.cli("update", root=source)
         self.assertIn("Record the exact build ID", dest.read_text())
-        self.assertIn("managed 1.1.2", self.cli("list-skills", root=source))
+        self.assertIn("managed 1.2.1", self.cli("list-skills", root=source))
         extra = dest.parent / "my-notes.txt"
         extra.write_text("keep")
         self.assertIn("unmanaged my-notes.txt", self.cli("update", root=source, expected=1))
@@ -706,7 +706,7 @@ with patch.object(Installation, "save_record", interrupted):
         self.cli("recover", "--apply")
         target = self.skills / self.name / "SKILL.md"
         self.assertIn("Record the exact build ID", target.read_text())
-        self.assertIn("managed 1.1.2, clean", self.cli("list-skills", root=source))
+        self.assertIn("managed 1.2.1, clean", self.cli("list-skills", root=source))
 
     def test_recovery_refuses_new_local_files(self):
         self.interrupt_at_commit("install")

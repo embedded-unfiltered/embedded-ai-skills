@@ -16,7 +16,11 @@
 | Project discovery | Project `.agents/skills` | Same | Same in distro | Same |
 | Offline diagnostic utilities | Python | Python | Python | Python |
 | Run Linux kernel, systemd or Yocto workflows locally | Use a Linux environment | Depends on target and distro | Check kernel, systemd and Yocto requirements | Use a Linux environment |
-| Verification of this upgrade | Windows 11 local tests | CI configured | Not run | CI configured |
+| Installer lifecycle and regression evidence | Windows 11 local tests and hosted Windows CI | Ubuntu hosted CI | Unverified | macOS hosted CI |
+
+All six hosted jobs passed on Python 3.11 and 3.14 for the merged implementation. These jobs verify the installer and regression suite. Native Windows 11 runtime checks separately verified all 45 user-scoped skills with no missing or duplicate library entries and confirmed the optional global instructions were loaded. Hosted jobs did not exercise Codex discovery on Linux or macOS. [Merged implementation CI](https://github.com/embedded-unfiltered/embedded-ai-skills/actions/runs/47688819440)
+
+Windows 10 and WSL2 have not been run. Recovery tests exercise process interruption. Power-loss durability remains unverified and is outside the atomic namespace guarantee described in [maintenance](maintenance.md#interrupted-transaction).
 
 WSL2 is a separate Codex environment. When Codex runs natively, install to the Windows profile. When it runs in a WSL2 distribution, install to that distribution's Linux home. See [installation](installation.md) for both scopes.
 

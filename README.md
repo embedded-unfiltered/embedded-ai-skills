@@ -1,12 +1,14 @@
 # Codex Engineering Skills
 
-A private Codex Agent Skills library for embedded software development. It covers MCU and RTOS firmware, embedded Linux and Yocto, cellular and GNSS, peripherals and networking, multimedia, hardware validation, security, and firmware releases.
+Embedded Unfiltered AI Skills v1.2.0 is a Codex Agent Skills library for embedded software development. It covers MCU and RTOS firmware, embedded Linux and Yocto, cellular and GNSS, peripherals and networking, multimedia, hardware validation, security, and firmware releases. [Release notes](docs/release-notes-v1.2.0.md)
 
 The [catalog](docs/skill-catalog.md) maps 48 requested topics to 45 skills. Each skill lives at `skills/<name>/SKILL.md` with any references and utilities it needs. `manifest.json` defines the inventory and profiles. `scripts/` validates, deploys and tracks local copies. [Library instructions](AGENTS.md) govern maintenance here, and [engineering instructions](config/AGENTS.md) can be installed separately for use across projects.
 
 ## Install
 
 Use Python 3.11 or later and run the commands from a reviewed checkout. [Installation details](docs/installation.md) · [Compatibility](docs/compatibility.md)
+
+Installer and regression tests passed on hosted Windows, Ubuntu and macOS with Python 3.11 and 3.14. Native Windows 11 also discovered all 45 user skills and loaded the optional global instructions when installed. Windows 10, WSL2 and power-loss recovery remain unverified. [Verification evidence](docs/compatibility.md#host-compatibility)
 
 Windows PowerShell:
 
@@ -17,7 +19,7 @@ py -3 -m venv .venv
 .\.venv\Scripts\python.exe -B scripts/deploy.py install --profile core
 ```
 
-Linux, WSL2, or macOS Bash:
+Linux or macOS Bash (also the documented procedure for WSL2):
 
 ```bash
 python3 -m venv .venv
@@ -62,3 +64,7 @@ for script in scripts/*.sh; do bash -n "$script" || exit; done
 ```
 
 Tests use isolated temporary homes. The [token audit](docs/token-efficiency.md) records the before/after estimates and measurement limits. Definition checks establish static integrity, and software tests establish only the behavior covered by their fixtures. For client, hardware and qualification evidence, use the [evaluation cases](evaluations/README.md) and [verification framework](docs/verification-framework.md). [Troubleshooting](docs/troubleshooting.md) · [Known limitations](docs/compatibility.md)
+
+## License
+
+Original repository material is licensed under the [Apache License 2.0](LICENSE). External dependencies and referenced projects retain their own licenses. The [compatibility guide](docs/compatibility.md) links to the applicable upstream terms.

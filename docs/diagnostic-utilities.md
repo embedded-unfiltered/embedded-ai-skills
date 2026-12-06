@@ -18,4 +18,6 @@ Each utility is installed with its owning skill and uses Python's standard libra
 
 The repository maintenance command [skill-tokens.py](../scripts/skill-tokens.py) uses the existing PyYAML dependency and remains in the checkout. [Token estimates](token-efficiency.md)
 
+The [NMEA test fixture](../tests/fixtures/diagnostics/observations.nmea) uses independently generated synthetic coordinates, timestamps, and receiver fields. Its GGA and RMC checksums were computed by XORing the ASCII bytes between `$` and `*`. One GGA record deliberately flips the low checksum bit, and a separate malformed line tests format rejection.
+
 The bundled utilities read artifacts directly. To create a report, use the executable from the same toolchain as the build. In Windows PowerShell, `Get-Command arm-none-eabi-gcc, arm-none-eabi-size, arm-none-eabi-objdump, arm-none-eabi-readelf -CommandType Application` checks PATH. You can also invoke a configured executable with `& $sizeExe -A $elf`, where `$sizeExe` is its full path. In Bash, use `command -v` or quote a full tool path and pass the arguments separately. Check the tool version and artifact path before capturing results. A missing build tool does not prevent analysis of an existing compatible report.
