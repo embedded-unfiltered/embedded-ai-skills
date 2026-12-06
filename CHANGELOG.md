@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.2.0
+
+- Add native Windows and macOS deployment alongside Linux through a shared Python CLI, Bash wrappers and Windows PowerShell wrappers.
+- Manage skills in user or project scope with independent ownership, locking and recovery. Reject junctions, reserved asset names and case collisions.
+- Check package identity before detachment or restoration, validate staged journals before activation, and retain conflicted transactions for inspection.
+- Resolve Markdown anchor links consistently when a document is accessed through a directory alias.
+- Add the Apache License 2.0 for original repository material and replace the NMEA test data with independently generated synthetic records.
+- Verify the merged installer and regression suite in Windows, Ubuntu and macOS CI on Python 3.11 and 3.14. Verify discovery of all 45 skills on native Windows 11. Windows 10, WSL2 and power-loss recovery remain unverified.
+
 ## 1.1.1
 
 - Preserve detached skill packages and late writes in recovery archives. Reject occupied destinations atomically and stop when a moved original has unexpected changes.

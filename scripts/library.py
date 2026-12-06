@@ -13,6 +13,7 @@ NAME = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 VERSION = re.compile(r"[0-9]+\.[0-9]+\.[0-9]+")
 DIGEST = re.compile(r"[a-f0-9]{64}")
 COMPONENT = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.-]*")
+DEVICE = re.compile(r"(?i:CON|PRN|AUX|NUL|COM[0-9¹²³]|LPT[0-9¹²³])")
 MARKDOWN_LINK = re.compile(r"\]\((<[^>]+>|[^\s)]+)(?:\s+\"[^\"]*\")?\)")
 RESOURCE_CODE = re.compile(r"`((?:scripts|references|assets|agents)/[A-Za-z0-9_./-]+\.[A-Za-z0-9_-]+)`")
 
@@ -40,25 +41,36 @@ def read_json(path):
 
 
 def valid_name(name):
-    return isinstance(name, str) and len(name) <= 64 and NAME.fullmatch(name) is not None
+    return (isinstance(name, str) and len(name) <= 64 and NAME.fullmatch(name) is not None
+            and DEVICE.fullmatch(name) is None)
 
 
 def valid_release(version):
     return isinstance(version, str) and VERSION.fullmatch(version) is not None
 
 
+def windows_path_component(part):
+    return (not part.endswith((" ", ".")) and not DEVICE.fullmatch(part.split(".")[0].rstrip())
+            and all(ord(char) >= 32 and char not in '<>:"/\\|?*' for char in part))
+
+
 def safe_asset(path):
-    return isinstance(path, str) and all(COMPONENT.fullmatch(part) for part in path.split("/"))
+    return isinstance(path, str) and all(
+        COMPONENT.fullmatch(part) and windows_path_component(part)
+        for part in path.split("/")
+    )
 
 
 def kind(path):
     try:
-        mode = path.lstat().st_mode
+        info = path.lstat()
     except FileNotFoundError:
         return "missing"
-    if stat.S_ISREG(mode):
+    if getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT:
+        return "special"
+    if stat.S_ISREG(info.st_mode):
         return "file"
-    if stat.S_ISDIR(mode):
+    if stat.S_ISDIR(info.st_mode):
         return "directory"
     return "special"
 
@@ -66,7 +78,7 @@ def kind(path):
 def fingerprint(path):
     with path.open("rb") as stream:
         return hashlib.file_digest(stream, "sha256").hexdigest() + (
-            "+x" if path.stat().st_mode & 0o111 else ""
+            "+x" if os.name != "nt" and path.stat().st_mode & 0o111 else ""
         )
 
 
@@ -81,6 +93,9 @@ def scan_tree(base):
 
     for root, subdirs, names in os.walk(base, onerror=raise_walk_error, followlinks=False):
         parent = Path(root)
+        require(kind(parent) == "directory", f"Directory changed during scan: {parent}")
+        require(len({name.casefold() for name in subdirs + names}) == len(subdirs) + len(names),
+                f"Case-insensitive path collision in {parent}")
         for name in sorted(subdirs + names):
             item = parent / name
             key = item.relative_to(base).as_posix()
@@ -136,7 +151,9 @@ def validate_ownership(data):
         for path, digest in files.items():
             require(safe_asset(path) and isinstance(digest, str)
                     and DIGEST.fullmatch(digest.removesuffix("+x")), f"Invalid owned file: {name}/{path}")
-        require(not (set(files) & parent_dirs(files)), f"Conflicting file paths in record: {name}")
+        paths = [*files, *parent_dirs(files)]
+        require(len({path.casefold() for path in paths}) == len(paths),
+                f"Conflicting file paths in record: {name}")
     return data
 
 
@@ -186,7 +203,7 @@ def validate_links(path, body, boundary):
         if parsed.scheme or parsed.netloc:
             continue
         relative = unquote(parsed.path)
-        target = (path.parent / relative).resolve() if relative else path
+        target = (path.parent / relative if relative else path).resolve()
         # Inline script examples can be relative to the skill root from any reference.
         if not target.exists() and resource in inline_resources:
             target = (boundary / relative).resolve()

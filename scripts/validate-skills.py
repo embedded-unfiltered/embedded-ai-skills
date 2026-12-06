@@ -2,18 +2,10 @@
 """Validate the source library before deployment."""
 import sys
 
-from library import load_release
-
-
-def main():
-    try:
-        release, inventory = load_release()
-    except (OSError, ValueError) as exc:
-        print(f"Validation failed: {exc}", file=sys.stderr)
-        return 1
-    print(f"Validated {len(inventory)} skills and {len(release['profiles'])} profiles ({release['version']}).")
-    return 0
+sys.dont_write_bytecode = True
+from deploy import main
 
 
 if __name__ == "__main__":
+    sys.argv.insert(1, "validate")
     raise SystemExit(main())

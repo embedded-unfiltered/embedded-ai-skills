@@ -1,5 +1,6 @@
 import ast
 import json
+import os
 from pathlib import Path
 import sys
 import tempfile
@@ -60,9 +61,45 @@ class StructureTests(unittest.TestCase):
             with self.assertRaisesRegex(Invalid, "Broken Markdown anchor"):
                 validate_skill(skill)
             entry.write_text("---\nname: test-skill\ndescription: Scope\n---\n# Sample\n")
-            (skill / "unexpected").symlink_to(entry)
+            try:
+                (skill / "unexpected").symlink_to(entry)
+            except OSError as exc:
+                if getattr(exc, "winerror", None) != 1314:
+                    raise
+                from _winapi import CreateJunction
+                CreateJunction(str(skill), str(skill / "unexpected"))
             with self.assertRaisesRegex(Invalid, "Symlink"):
                 validate_skill(skill)
+
+    def test_markdown_anchors_through_directory_alias(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder).resolve()
+            docs = root / "source \u2603"
+            docs.mkdir()
+            entry = docs / "index.md"
+            entry.write_text("# Local section\n", encoding="utf-8")
+            (docs / "guide notes.md").write_text("# Remote section\n", encoding="utf-8")
+            outside = root / "outside.md"
+            outside.write_text("# Outside section\n", encoding="utf-8")
+            alias = root / "docs alias \u2603"
+            if os.name == "nt":
+                from _winapi import CreateJunction
+                CreateJunction(str(docs), str(alias))
+            else:
+                alias.symlink_to(docs, target_is_directory=True)
+
+            for path in (entry, alias / entry.name):
+                for boundary in (docs, alias):
+                    with self.subTest(path=path, boundary=boundary):
+                        validate_links(path, "[Here](#local-section) [Guide](guide%20notes.md#remote-section)", boundary)
+                        for link in ("#typo", "guide%20notes.md#typo"):
+                            with self.assertRaisesRegex(Invalid, "Broken Markdown anchor"):
+                                validate_links(path, f"[Invalid]({link})", boundary)
+                        for link in ("../outside.md#outside-section", "missing.md#section"):
+                            with self.assertRaisesRegex(Invalid, "Broken or out-of-scope link"):
+                                validate_links(path, f"[Invalid]({link})", boundary)
+            with self.assertRaisesRegex(Invalid, "Broken or out-of-scope link"):
+                validate_links(outside, "[Outside](#outside-section)", alias)
 
     def test_bad_profile_and_duplicate_inventory_are_rejected(self):
         release = json.loads((ROOT / "manifest.json").read_text())

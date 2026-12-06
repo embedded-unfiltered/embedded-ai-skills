@@ -46,6 +46,24 @@ class DiagnosticTests(unittest.TestCase):
     def test_map_rejects_alternate_formats(self):
         self.run_tool("memory", "map", FIXTURES / "firmware.log", code=1)
 
+    def test_windows_text_artifacts_match_lf_results(self):
+        for tool, command, fixture, options in (
+            ("memory", ["map"], "firmware.map", []),
+            ("firmware", [], "firmware.log", []),
+            ("at", [], "modem.log", []),
+            ("nmea", [], "observations.nmea", []),
+            ("yocto", [], "bitbake.log", []),
+            ("tasks", [], "tasks.csv", ["--cores", "2", "--elapsed-ticks", "500", "--stack-unit", "words"]),
+            ("trace", ["latency"], "latency.csv", []),
+        ):
+            with self.subTest(tool=tool):
+                path = self.work / ("captured \u2603 " + fixture)
+                lf = (FIXTURES / fixture).read_bytes().replace(b"\r\n", b"\n")
+                path.write_bytes(lf)
+                expected = self.run_tool(tool, *command, path, *options)
+                path.write_bytes(lf.replace(b"\n", b"\r\n"))
+                self.assertEqual(self.run_tool(tool, *command, path, *options), expected)
+
     def test_stack_qualifiers_and_prioritization(self):
         data = self.run_tool("memory", "stack", FIXTURES / "fixture.su", "--limit", 1)
         self.assertEqual(data["qualifiers"], {"static": 1, "dynamic": 1, "dynamic,bounded": 1})
