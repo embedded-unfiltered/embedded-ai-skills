@@ -203,7 +203,7 @@ def validate_links(path, body, boundary):
         if parsed.scheme or parsed.netloc:
             continue
         relative = unquote(parsed.path)
-        target = (path.parent / relative).resolve() if relative else path
+        target = (path.parent / relative if relative else path).resolve()
         # Inline script examples can be relative to the skill root from any reference.
         if not target.exists() and resource in inline_resources:
             target = (boundary / relative).resolve()
