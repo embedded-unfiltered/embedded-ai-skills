@@ -17,3 +17,5 @@ Each utility is installed with its owning skill and uses Python's standard libra
 | `trace-stats.py latency` | Exact nearest-rank quantiles from exported integer microsecond measurements. [Trace formats](../skills/firmware-performance/references/trace-formats.md) |
 
 The repository maintenance command [skill-tokens.py](../scripts/skill-tokens.py) uses the existing PyYAML dependency and remains in the checkout. [Token estimates](token-efficiency.md)
+
+The bundled utilities read artifacts directly. To create a report, use the executable from the same toolchain as the build. In Windows PowerShell, `Get-Command arm-none-eabi-gcc, arm-none-eabi-size, arm-none-eabi-objdump, arm-none-eabi-readelf -CommandType Application` checks PATH. You can also invoke a configured executable with `& $sizeExe -A $elf`, where `$sizeExe` is its full path. In Bash, use `command -v` or quote a full tool path and pass the arguments separately. Check the tool version and artifact path before capturing results. A missing build tool does not prevent analysis of an existing compatible report.
