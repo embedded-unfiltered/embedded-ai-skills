@@ -60,7 +60,13 @@ class StructureTests(unittest.TestCase):
             with self.assertRaisesRegex(Invalid, "Broken Markdown anchor"):
                 validate_skill(skill)
             entry.write_text("---\nname: test-skill\ndescription: Scope\n---\n# Sample\n")
-            (skill / "unexpected").symlink_to(entry)
+            try:
+                (skill / "unexpected").symlink_to(entry)
+            except OSError as exc:
+                if getattr(exc, "winerror", None) != 1314:
+                    raise
+                from _winapi import CreateJunction
+                CreateJunction(str(skill), str(skill / "unexpected"))
             with self.assertRaisesRegex(Invalid, "Symlink"):
                 validate_skill(skill)
 

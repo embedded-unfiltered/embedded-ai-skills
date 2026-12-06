@@ -116,6 +116,7 @@ class CalculatorTests(unittest.TestCase):
             path.write_bytes(b"123456789")
             self.assertEqual(self.result("checksum", path), {"bytes": 9, "crc32": "cbf43926"})
 
+    @unittest.skipUnless(hasattr(os, "mkfifo"), "requires POSIX FIFOs")
     def test_file_analysis_rejects_fifos(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "input"

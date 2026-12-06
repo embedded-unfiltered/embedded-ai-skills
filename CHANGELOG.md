@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Add native Windows and macOS deployment alongside Linux and WSL2 through a shared Python CLI, Bash wrappers and Windows PowerShell wrappers.
+- Manage skills in user or project scope with independent ownership, locking and recovery. Reject junctions, reserved asset names and case collisions.
+- Exercise both scopes and platform wrappers from disposable homes and configure Windows, Ubuntu and macOS CI.
+
 ## 1.1.1
 
 - Preserve detached skill packages and late writes in recovery archives. Reject occupied destinations atomically and stop when a moved original has unexpected changes.
