@@ -2,13 +2,16 @@ import ast
 import json
 import os
 from pathlib import Path
+import re
 import sys
 import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
-from library import Invalid, load_release, validate_links, validate_release_manifest, validate_skill
+import yaml
+
+from library import Invalid, frontmatter, load_release, validate_links, validate_release_manifest, validate_skill
 
 
 class StructureTests(unittest.TestCase):
@@ -38,6 +41,31 @@ class StructureTests(unittest.TestCase):
             "watchdog-recovery": "firmware-reliability",
             "critical-thinking": "system-design-review",
         })
+
+    def test_searchable_catalog_and_profiles_match_metadata(self):
+        release, _ = load_release()
+        catalog = (ROOT / "docs" / "skill-catalog.md").read_text(encoding="utf-8")
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        entries = re.findall(r"^\| \[([a-z0-9-]+)\]\(\.\./skills/([a-z0-9-]+)/SKILL\.md\) \| (.*?) \|$",
+                             catalog, re.MULTILINE)
+        self.assertCountEqual([name for name, _, _ in entries], release["skills"])
+        for name, folder, description in entries:
+            with self.subTest(skill=name):
+                self.assertEqual(folder, name)
+                header, _ = frontmatter(ROOT / "skills" / name / "SKILL.md")
+                self.assertEqual(description, yaml.safe_load(header)["description"].replace("|", "&#124;"))
+
+        catalog_profiles = re.findall(r"^\| \*\*([a-z0-9-]+)\*\* \| (\d+) \| (.*?) \|$", catalog, re.MULTILINE)
+        expected = {name: len(skills) for name, skills in release["profiles"].items()}
+        self.assertCountEqual([(name, int(count)) for name, count, _ in catalog_profiles], expected.items())
+        for name, _, membership in catalog_profiles:
+            if name == "complete":
+                self.assertEqual(membership, "All catalog skills.")
+                continue
+            inherited = release["profiles"]["core"] if name != "core" else []
+            self.assertCountEqual(inherited + re.findall(r"`([a-z0-9-]+)`", membership), release["profiles"][name])
+        readme_profiles = re.findall(r"^\| `([a-z0-9-]+)` \| (\d+) \|", readme, re.MULTILINE)
+        self.assertCountEqual([(name, int(count)) for name, count in readme_profiles], expected.items())
 
     def test_bad_metadata_links_and_symlinks_are_rejected(self):
         with tempfile.TemporaryDirectory() as folder:
